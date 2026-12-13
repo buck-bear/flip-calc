@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flip Calc">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Flip calculator</title>
+<meta name="claude:search" content="A fix-and-flip house calculator for real estate investors. Save properties by address, enter the current value, and drag sliders for purchase price, rehab, loan terms, holding costs and selling costs to see profit, ROI and the 70% rule update live. Styled like a precision instrument in aluminium, black and orange.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#f6f6f7,#1e2023);--ink:light-dark(#111,#eceef0);--mute:light-dark(#5d6168,#9a9fa7);--line:light-dark(#cfd1d5,#33363b);--acc:#ff4f00;--good:light-dark(#0a7a3d,#3ccf7f);--bad:light-dark(#c22a14,#ff6a4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:34px;line-height:1.05;font-weight:700;margin:8px 0 4px}
+h2{font-size:15px;font-weight:600;margin:24px 0 6px;color:var(--mute)}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.del{color:var(--bad)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=text],input[type=number]{font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.deal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:14px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:8px;cursor:pointer;width:100%;text-align:left;min-height:64px}
+.deal b{font-weight:600;overflow-wrap:anywhere}.deal span{color:var(--mute);font-size:14px}
+.deal .p{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.empty{padding:32px 16px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.read{position:sticky;top:0;z-index:2;background:#111;color:#f2f2f2;border-radius:0 0 14px 14px;margin:0 -16px;padding:14px 16px 16px}
+.read .big{font-size:44px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.read .lbl{font-size:13px;color:#a5a9b0}
+.read .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.read .g div{font-variant-numeric:tabular-nums;font-weight:600}
+.scale{height:6px;background:#333;border-radius:3px;margin-top:12px;position:relative;overflow:hidden}
+.scale i{position:absolute;inset:0 auto 0 0;background:var(--acc);border-radius:3px}
+.pos{color:#3ccf7f}.neg{color:#ff6a4d}
+.f{padding:10px 0;border-bottom:1px solid var(--line)}
+.f .h{display:grid;grid-template-columns:minmax(0,1fr) 9.5em;gap:8px;align-items:center}
+.f label{font-weight:500}.f small{display:block;color:var(--mute);font-size:13px}
+.f input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:36px;accent-color:var(--acc);margin:4px 0 0}
+.tag{font-size:12px;color:var(--acc);margin-left:6px}
+.brk{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.brk td{padding:7px 0;border-bottom:1px solid var(--line)}.brk td:last-child{text-align:right}
+.brk tr.t td{font-weight:700;border-bottom:0}
+a{color:var(--acc)}
+.note{font-size:13px;color:var(--mute);margin-top:16px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section id="list">
+  <div class="top"><h1>Flip calculator</h1><button class="pri" id="add">New deal</button></div>
+  <p class="sub">Saved on this phone only</p>
+  <div id="deals" style="margin-top:16px"></div>
+  <h2>Backup</h2>
+  <p class="sub">Copy your deals and paste them into Notes. To restore, paste that text below and tap Restore.</p>
+  <div class="row" style="margin-top:8px"><button id="copy">Copy backup</button><button id="restore">Restore</button><span class="sub" id="bmsg"></span></div>
+  <textarea id="paste" rows="3" placeholder="Paste a backup here" style="width:100%;margin-top:8px;font:16px/1.4 inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit"></textarea>
+</section>
+
+<section id="edit" hidden>
+  <div class="top" style="margin:4px 0 8px"><button id="back">‹ Deals</button><span class="sub" id="saved"></span></div>
+  <div class="read" id="read"></div>
+  <h2>Property</h2>
+  <input type="text" id="addr" placeholder="Street address, city, state" autocomplete="street-address">
+  <div class="row" style="margin-top:8px" id="links"></div>
+  <div class="f"><div class="h"><label for="n-value">Current value<small>Zestimate or Redfin estimate</small></label><input type="number" inputmode="decimal" id="n-value"></div></div>
+  <div id="fields"></div>
+  <h2>Breakdown</h2>
+  <table class="brk" id="brk"></table>
+  <div class="row" style="margin-top:20px">
+    <button id="reset">Reset to defaults</button>
+    <button class="del" id="del">Delete deal</button>
+  </div>
+  <p class="note">Formulas: loan = LTC × (purchase + rehab). Interest is interest-only, monthly. Cash in = down payment + rehab not financed + points + buy closing + interest + holding. ROI = profit ÷ cash in. 70% rule max offer = 70% of ARV − rehab.</p>
+</section>
+</main>
+<script>
+{
+const KEY='flip.deals.v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=n=>(n<0?'−$':'$')+Math.round(Math.abs(n)).toLocaleString('en-US');
+const pct=n=>(isFinite(n)?(n*100).toFixed(1):'0')+'%';
+
+// group, key, label, unit, min, max(fn of deal), step, hint
+const F=[
+ ['Deal','purchase','Purchase price','$',0,d=>Math.max(1e6,d.value*2,d.purchase),1000,'Defaults to current value'],
+ ['Deal','rehab','Rehab cost','$',0,d=>Math.max(3e5,d.purchase,d.rehab),500,'Defaults to 20% of purchase'],
+ ['Deal','arv','After repair value (ARV)','$',0,d=>Math.max(1.5e6,d.purchase*3,d.arv),1000,'Defaults to 1.5× purchase'],
+ ['Loan','ltc','Loan to cost','%',0,()=>100,5,'Share of purchase + rehab financed'],
+ ['Loan','rate','Interest rate','%',0,()=>20,0.25,'Annual, interest-only'],
+ ['Loan','points','Lender points','%',0,()=>5,0.25,'Of loan amount, paid at closing'],
+ ['Loan','months','Project length','mo',1,()=>36,1,'Purchase to sale'],
+ ['Monthly holding','tax','Property taxes','$',0,d=>Math.max(2000,d.tax),10,'Defaults to 1.2% of purchase a year'],
+ ['Monthly holding','ins','Insurance','$',0,d=>Math.max(500,d.ins),5,''],
+ ['Monthly holding','util','Utilities','$',0,d=>Math.max(1000,d.util),10,''],
+ ['Monthly holding','other','Other monthly','$',0,d=>Math.max(3000,d.other),25,'HOA, lawn, security…'],
+ ['Closing','buyc','Buying closing costs','%',0,()=>6,0.25,'Of purchase price'],
+ ['Closing','sellc','Selling costs','%',0,()=>12,0.25,'Of ARV: agent commission + seller closing'],
+];
+const BASE={ltc:90,rate:12,points:2,months:9,ins:150,util:200,other:0,buyc:2,sellc:8};
+const AUTO=['purchase','rehab','arv','tax'];
+
+function derive(d){
+  if(d.auto.includes('purchase'))d.purchase=d.value;
+  if(d.auto.includes('rehab'))d.rehab=Math.round(d.purchase*0.2/500)*500;
+  if(d.auto.includes('arv'))d.arv=Math.round(d.purchase*1.5/1000)*1000;
+  if(d.auto.includes('tax'))d.tax=Math.round(d.purchase*0.012/12/10)*10;
+}
+function fresh(){
+  const d={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),address:'',value:0,...BASE,auto:[...AUTO],created:Date.now(),updated:Date.now()};
+  derive(d);return d;
+}
+function calc(d){
+  const loan=d.ltc/100*(d.purchase+d.rehab);
+  const mInt=loan*d.rate/100/12, interest=mInt*d.months;
+  const pts=loan*d.points/100, buy=d.purchase*d.buyc/100;
+  const hold=(d.tax+d.ins+d.util+d.other)*d.months;
+  const sale=d.arv*d.sellc/100;
+  const total=d.purchase+d.rehab+interest+pts+buy+hold+sale;
+  const profit=d.arv-total;
+  const cash=d.purchase+d.rehab-loan+pts+buy+interest+hold;
+  const roi=cash>0?profit/cash:0;
+  const max70=0.7*d.arv-d.rehab;
+  return{loan,mInt,interest,pts,buy,hold,sale,total,profit,cash,roi,ann:roi*12/d.months,margin:d.arv?profit/d.arv:0,max70};
+}
+
+// ---------- storage: this device only ----------
+let deals=[];
+try{deals=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+deals=deals.filter(d=>d&&d.id).map(d=>({...fresh(),...d}));
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(deals))}catch(e){}}
+let pt=0;function persist(){clearTimeout(pt);pt=setTimeout(()=>{saveLocal();$('saved').textContent='Saved'},300)}
+
+// ---------- list ----------
+let cur=null;
+function renderList(){
+  const s=[...deals].sort((a,b)=>b.updated-a.updated);
+  $('deals').innerHTML=s.length?s.map(d=>{const r=calc(d);return `<button class="deal" data-id="${esc(d.id)}"><b>${esc(d.address||'Untitled deal')}</b><div class="p ${r.profit>=0?'':'neg'}" style="color:${r.profit>=0?'var(--good)':'var(--bad)'}">${usd(r.profit)}</div><span>Buy ${usd(d.purchase)} · ARV ${usd(d.arv)}</span><span style="text-align:right">ROI ${pct(r.roi)}</span></button>`}).join(''):'<div class="empty">No deals yet. Tap New deal, type the address and the current Zestimate.</div>';
+}
+$('deals').addEventListener('click',e=>{const b=e.target.closest('.deal');if(b)open(deals.find(d=>d.id===b.dataset.id))});
+$('add').onclick=()=>{const d=fresh();deals.push(d);saveLocal();open(d);$('addr').focus()};
+$('back').onclick=()=>{cur=null;$('edit').hidden=true;$('list').hidden=false;renderList();scrollTo(0,0)};
+
+// ---------- editor ----------
+function buildFields(){
+  let g='',h='';
+  for(const [grp,k,lab,u,min,,step,hint] of F){
+    if(grp!==g){h+=`<h2>${grp}</h2>`;g=grp}
+    h+=`<div class="f"><div class="h"><label for="n-${k}">${lab}<span class="tag" id="t-${k}"></span><small>${hint}</small></label><input type="number" inputmode="decimal" id="n-${k}" step="${step}" min="${min}"></div><input type="range" id="r-${k}" min="${min}" step="${step}" aria-label="${lab}"></div>`;
+  }
+  $('fields').innerHTML=h;
+}
+buildFields();
+function open(d){
+  cur=d;$('list').hidden=true;$('edit').hidden=false;$('saved').textContent='';
+  $('addr').value=d.address;$('n-value').value=d.value||'';
+  sync(null);scrollTo(0,0);
+}
+function sync(skip){
+  const d=cur;derive(d);
+  for(const [,k,,u,,max,step] of F){
+    const r=$('r-'+k),n=$('n-'+k);
+    r.max=max(d);r.value=d[k];
+    if(n!==skip)n.value=+(+d[k]).toFixed(2);
+    const t=$('t-'+k);t.textContent=d.auto.includes(k)?'auto':(u==='%'||k==='months'?'':(k==='rehab'&&d.purchase?Math.round(d.rehab/d.purchase*100)+'% of buy':k==='arv'&&d.purchase?(d.arv/d.purchase).toFixed(2)+'× buy':''));
+  }
+  renderOut();links();
+}
+function renderOut(){
+  const d=cur,r=calc(d),good=r.profit>=0;
+  const fill=Math.max(0,Math.min(100,r.margin/0.3*100));
+  const ok70=d.purchase<=r.max70;
+  $('read').innerHTML=`<div class="lbl">Anticipated profit</div><div class="big ${good?'pos':'neg'}">${usd(r.profit)}</div>
+  <div class="scale" title="Profit margin on ARV, scale to 30%"><i style="width:${fill}%"></i></div>
+  <div class="g"><div><div class="lbl">ROI on cash</div>${pct(r.roi)}</div><div><div class="lbl">Annualized</div>${pct(r.ann)}</div><div><div class="lbl">Cash needed</div>${usd(r.cash)}</div>
+  <div><div class="lbl">Total cost</div>${usd(r.total)}</div><div><div class="lbl">Monthly interest</div>${usd(r.mInt)}</div><div><div class="lbl">70% max offer</div><span class="${ok70?'pos':'neg'}">${usd(r.max70)}</span></div></div>`;
+  const rows=[['Purchase price',d.purchase],['Rehab',d.rehab],[`Interest (${usd(r.loan)} loan, ${d.months} mo)`,r.interest],['Lender points',r.pts],['Buying closing costs',r.buy],[`Holding (${usd(d.tax+d.ins+d.util+d.other)}/mo)`,r.hold],['Selling costs',r.sale]];
+  $('brk').innerHTML=rows.map(([a,b])=>`<tr><td>${a}</td><td>${usd(b)}</td></tr>`).join('')+`<tr class="t"><td>Total cost</td><td>${usd(r.total)}</td></tr><tr><td>Sale price (ARV)</td><td>${usd(d.arv)}</td></tr><tr class="t"><td>Profit</td><td style="color:${good?'var(--good)':'var(--bad)'}">${usd(r.profit)}</td></tr><tr><td>Margin on ARV</td><td>${pct(r.margin)}</td></tr><tr><td>Passes 70% rule</td><td>${ok70?'Yes':'No, '+usd(d.purchase-r.max70)+' over'}</td></tr>`;
+}
+function links(){
+  const a=cur.address.trim();
+  $('links').innerHTML=a?`<a href="https://www.zillow.com/homes/${encodeURIComponent(a)}_rb/" target="_blank" rel="noopener">Look up on Zillow</a> · <a href="https://www.redfin.com/search?q=${encodeURIComponent(a)}" target="_blank" rel="noopener">Redfin</a>`:'';
+}
+function touch(){cur.updated=Date.now();$('saved').textContent='';persist(cur)}
+$('addr').addEventListener('input',e=>{cur.address=e.target.value;links();touch()});
+$('n-value').addEventListener('input',e=>{cur.value=Math.max(0,+e.target.value||0);sync(null);touch()});
+$('fields').addEventListener('input',e=>{
+  const m=e.target.id.match(/^([nr])-(\w+)$/);if(!m)return;
+  const k=m[2],v=+e.target.value;if(e.target.value===''||!isFinite(v))return;
+  cur[k]=Math.max(0,v);cur.auto=cur.auto.filter(x=>x!==k);
+  sync(m[1]==='n'?e.target:null);touch();
+});
+$('reset').onclick=()=>{Object.assign(cur,BASE,{auto:[...AUTO]});sync(null);touch()};
+let armed=0;
+$('del').onclick=()=>{
+  if(Date.now()-armed>3000){armed=Date.now();$('del').textContent='Tap again to delete';setTimeout(()=>{$('del').textContent='Delete deal'},3000);return}
+  const id=cur.id;deals=deals.filter(d=>d.id!==id);saveLocal();  $('del').textContent='Delete deal';$('back').click();
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(deals));$('bmsg').textContent=deals.length+' deals copied'}catch(e){$('paste').value=JSON.stringify(deals);$('paste').select();$('bmsg').textContent='Copy the text in the box'}};
+$('restore').onclick=()=>{try{const a=JSON.parse($('paste').value);if(!Array.isArray(a))throw 0;const m=new Map(deals.map(d=>[d.id,d]));for(const r of a)if(r&&r.id&&(!m.has(r.id)||(r.updated||0)>(m.get(r.id).updated||0)))m.set(r.id,{...fresh(),...r,auto:[...(r.auto||[])]});deals=[...m.values()];saveLocal();renderList();$('paste').value='';$('bmsg').textContent='Restored, '+deals.length+' deals'}catch(e){$('bmsg').textContent='That text is not a backup'}};
+renderList();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
